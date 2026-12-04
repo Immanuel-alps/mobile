@@ -6,9 +6,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.immanuel_3tif.AuthActivity
 import com.example.immanuel_3tif.Home.pertemuan_10.TenthActivity
 import com.example.immanuel_3tif.Home.pertemuan_2.SecoundActivity
@@ -17,7 +20,11 @@ import com.example.immanuel_3tif.Home.pertemuan_4.FourthActivity
 import com.example.immanuel_3tif.Home.pertemuan_5.FifthActivity
 import com.example.immanuel_3tif.Home.pertemuan_7.SeventhActivity
 import com.example.immanuel_3tif.Home.pertemuan_11.EleventhActivity
+import com.example.immanuel_3tif.Home.photo.PhotoAdapter
+import com.example.immanuel_3tif.data.api.CatFactApiClient
+import com.example.immanuel_3tif.data.api.PhotoApiClient
 import com.example.immanuel_3tif.databinding.FragmentHomeBinding
+import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
@@ -90,8 +97,45 @@ class HomeFragment : Fragment() {
         binding.btnToEleventh.setOnClickListener {
             startActivity(Intent(requireContext(), EleventhActivity::class.java))
         }
-
+        binding.btnRefresh.setOnClickListener {
+            loadCatFact()
+        }
+        loadCatFact()
+        loadPhoto()
     }
+
+    private fun loadCatFact() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = CatFactApiClient.apiService.getCatFact()
+                binding.tvCatFact.text = "\"${response.fact}\""
+            } catch (e: Exception) {
+                binding.tvCatFact.text = "Gagal mengambil fakta kucing."
+            }
+        }
+    }
+    private fun loadPhoto() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val photos = PhotoApiClient.apiService.getPhotos()
+                val adapter = PhotoAdapter(photos)
+                binding.rvGallery.adapter = adapter
+
+                /** List Tampil Vertical*/
+                binding.rvGallery.layoutManager = LinearLayoutManager(requireContext())
+
+                /** List Tampil Horizontal */
+                //binding.rvGallery.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+
+                /** List Tampil Grid */
+                //binding.rvGallery.layoutManager = GridLayoutManager(requireContext(),2)
+
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "Gagal memuat gambar", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
